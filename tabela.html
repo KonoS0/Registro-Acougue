@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lista de Produtos - Sistema de Registro</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jsbarcode/3.11.5/JsBarcode.all.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: #f5f5f5;
+            min-height: 100vh;
+            padding: 20px;
+            color: #333;
+            overflow-y: auto;
+        }
+
+        .table-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 8px;
+            padding: 40px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            border: 1px solid #e0e0e0;
+            overflow-x: auto;
+        }
+
+        h1 {
+            color: #2c3e50;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 24px;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+        }
+
+        input[type="button"] {
+            width: 100%;
+            padding: 12px;
+            background: #2c3e50;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            font-size: 15px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background 0.2s;
+            margin-bottom: 10px;
+        }
+
+        input[type="button"]:hover {
+            background: #34495e;
+        }
+
+        input[type="button"]:active {
+            background: #1a252f;
+        }
+
+        .btn-secondary {
+            background: #7f8c8d;
+        }
+
+        .btn-secondary:hover {
+            background: #95a5a6;
+        }
+
+        .btn-danger {
+            background: #c0392b;
+        }
+
+        .btn-danger:hover {
+            background: #e74c3c;
+        }
+
+        .btn-success {
+            background: #27ae60;
+        }
+
+        .btn-success:hover {
+            background: #2ecc71;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+            background: white;
+            border: 1px solid #ddd;
+        }
+
+        th, td {
+            padding: 12px 15px;
+            text-align: center;
+            border: 1px solid #ddd;
+            vertical-align: middle;
+        }
+
+        th {
+            background: #2c3e50;
+            color: white;
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        tr:nth-child(even) {
+            background-color: #f9f9f9;
+        }
+
+        tr:hover {
+            background-color: #f0f0f0;
+        }
+
+        .checkbox-cell {
+            width: 50px;
+            text-align: center;
+        }
+
+        input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 20px;
+        }
+
+        .button-group input {
+            flex: 1;
+            min-width: 150px;
+        }
+
+        .date-display {
+            text-align: center;
+            color: #2c3e50;
+            font-size: 16px;
+            font-weight: 500;
+            margin-bottom: 25px;
+            padding: 12px;
+            background: #ecf0f1;
+            border-radius: 4px;
+            border: 1px solid #bdc3c7;
+        }
+
+        .product-cell {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .product-name {
+            font-weight: 500;
+            color: #2c3e50;
+        }
+
+        .barcode-container {
+            margin-top: 5px;
+        }
+
+        .barcode-container svg {
+            max-width: 100%;
+            height: auto;
+        }
+
+        @media print {
+            body {
+                padding: 0;
+                background: white;
+            }
+
+            .table-container {
+                box-shadow: none;
+                border: none;
+                padding: 20px;
+            }
+
+            .button-group,
+            .checkbox-cell,
+            input[type="checkbox"] {
+                display: none !important;
+            }
+
+            th:first-child,
+            td:first-child {
+                display: none;
+            }
+        }
+
+        @media print {
+            body { background: white; padding: 0; }
+            .button-group, .checkbox-cell, #selectAll { display: none !important; }
+            .table-container { box-shadow: none; border: none; width: 100%; }
+            
+            tr {
+                page-break-inside: avoid; /* Evita cortar um item ao meio */
+            }
+
+            .page-break {
+                display: block;
+                page-break-after: always;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .table-container {
+                padding: 20px;
+            }
+
+            h1 {
+                font-size: 20px;
+            }
+
+            table {
+                font-size: 13px;
+            }
+
+            th, td {
+                padding: 8px 6px;
+            }
+
+            .button-group {
+                flex-direction: column;
+            }
+
+            .button-group input {
+                min-width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="table-container">
+        <h1>Lista de Produtos Registrados</h1>
+        <div class="date-display" id="currentDate"></div>
+
+        <table>
+            <thead>
+                <tr>
+                    <th class="checkbox-cell">
+                        <input type="checkbox" id="selectAll" title="Selecionar todos">
+                    </th>
+                    <th>Produto</th>
+                    <th>Tipo</th>
+                    <th>Quantidade</th>
+                </tr>
+            </thead>
+            <tbody id="tableBody">
+            </tbody>
+        </table>
+
+        <div class="button-group">
+            <input type="button" class="btn-secondary" value="Voltar ao Cadastro" id="btnBack">
+            <input type="button" class="btn-success" value="Imprimir Tabela" id="btnPrint">
+            <input type="button" class="btn-danger" value="Excluir Selecionados" id="btnDeleteSelected">
+            <input type="button" class="btn-danger" value="Excluir Todos" id="btnDeleteAll">
+        </div>
+    </div>
+
+    <script>
+        const products = [
+            { code: "0003278", name: "ASA FGO.IN NATURA CONG.KG", type: "KG" },
+            { code: "0066952", name: "ASA FGO.RESF.KG", type: "KG" },
+            { code: "0067942", name: "CARNE BOV.ACEM RESF.KG", type: "KG" },
+            { code: "0068123", name: "CARNE BOV.ALCATRA C/MAM.RESF.PCA/PED.KG", type: "KG" },
+            { code: "0328722", name: "CARNE BOV.ANCHO FRILARA KG", type: "KG" },
+            { code: "0235884", name: "CARNE BOV.ANCHO MATUR.RESF.KG", type: "KG" },
+            { code: "0328760", name: "CARNE BOV.BANANINHA FRILARA KG", type: "KG" },
+            { code: "0328661", name: "CARNE BOV.BIFE ANCHO FRIFORT KG", type: "KG" },
+            { code: "0328678", name: "CARNE BOV.BIFE CHORIZO FRIFORT KG", type: "KG" },
+            { code: "0274265", name: "CARNE BOV.C.FILE FRIFORT GRIL RESF.PORC.", type: "KG" },
+            { code: "0325820", name: "CARNE BOV.C.FILE FRIFORT RESF.PORC.KG", type: "KG" },
+            { code: "0009768", name: "CARNE BOV.C.FILE NOIX PORC.KG", type: "KG" },
+            { code: "0023856", name: "CARNE BOV.C.FILE RESF.PCA/PED.KG", type: "KG" },
+            { code: "0064170", name: "CARNE BOV.CAPA FILE RESF.KG", type: "KG" },
+            { code: "0067461", name: "CARNE BOV.CHA DENTRO RESF.PCA/PED.KG", type: "KG" },
+            { code: "0067478", name: "CARNE BOV.CHA FORA RESF.PCA/PED.KG", type: "KG" },
+            { code: "0328692", name: "CARNE BOV.CORDAO FILE MIGNON FRIFORT KG", type: "KG" },
+            { code: "0323291", name: "CARNE BOV.COSTELA GAUCHA CONG.KG", type: "KG" },
+            { code: "0067522", name: "CARNE BOV.COSTELA RESF.KG", type: "KG" },
+            { code: "0067553", name: "CARNE BOV.CUPIM KG", type: "KG" },
+            { code: "0075176", name: "CARNE BOV.DOBRADINHA CONG.KG", type: "KG" },
+            { code: "0074544", name: "CARNE BOV.FIGADO CONG.KG", type: "KG" },
+            { code: "0328654", name: "CARNE BOV.FILE MIGNON FRIFORT PORC.KG", type: "KG" },
+            { code: "0001083", name: "CARNE BOV.FILE MIGNON RESF.KG", type: "KG" },
+            { code: "0322997", name: "CARNE BOV.FRALDINHA FRIFORT V.GRILL RESF", type: "KG" },
+            { code: "0072854", name: "CARNE BOV.FRALDINHA MATUR.RESF.KG", type: "KG" },
+            { code: "0003698", name: "CARNE BOV.FRALDINHA RESF.KG", type: "KG" },
+            { code: "0001298", name: "CARNE BOV.LAGARTO RESF.KG", type: "KG" },
+            { code: "0001878", name: "CARNE BOV.MACA PEITO RESF.PC/PD.KG", type: "KG" },
+            { code: "0114844", name: "CARNE BOV.MOCOTO CONG.KG", type: "KG" },
+            { code: "0312172", name: "CARNE BOV.MUSCULO TRAS.RESF.PCA/PED.KG", type: "KG" },
+            { code: "0090186", name: "CARNE BOV.PA RESF.PCA/PED.KG", type: "KG" },
+            { code: "0002417", name: "CARNE BOV.PATINHO RESF.PCA/PED.KG", type: "KG" },
+            { code: "0326667", name: "CARNE BOV.PICANHA FORTE BOI KG", type: "KG" },
+            { code: "0312035", name: "CARNE BOV.PICANHA FRIFORT FAT.GRILL KG", type: "KG" },
+            { code: "0328746", name: "CARNE BOV.PICANHA FRILARA FAT.KG", type: "KG" },
+            { code: "0329811", name: "CARNE BOV.PICANHA FRISA GRILL KG", type: "KG" },
+            { code: "0214230", name: "CARNE BOV.PICANHA MATURATTA KG", type: "KG" },
+            { code: "0189101", name: "CARNE BOV.PICANHA TRAD.RESF.KG", type: "KG" },
+            { code: "0264495", name: "CARNE BOV.RABADA CONG.KG", type: "KG" },
+            { code: "0197007", name: "CARNE SUINA ALCAT.PANTAN.TEMP.VAC.RES.KG", type: "KG" },
+            { code: "0298407", name: "CARNE SUINA ALCATRA APRECIATA RESF.KG", type: "KG" },
+            { code: "0299046", name: "CARNE SUINA ALCATRA TEMPERADA KG", type: "KG" },
+            { code: "0198257", name: "CARNE SUINA BARRIGA APRECIATA RESF.KG", type: "KG" },
+            { code: "0194112", name: "CARNE SUINA BARRIGA PANT.TEMP.VAC.RES.KG", type: "KG" },
+            { code: "0297479", name: "CARNE SUINA CARRE KG", type: "KG" },
+            { code: "0194310", name: "CARNE SUINA COSTELIN.PANT.TEMP.VAC.RES.K", type: "KG" },
+            { code: "0067539", name: "CARNE SUINA COSTELIN.RESF.KG", type: "KG" },
+            { code: "0196956", name: "CARNE SUINA FILE MIGNON PANT.TEMP.VAC.KG", type: "KG" },
+            { code: "0194228", name: "CARNE SUINA FRALDINHA PANTAN.TEMP.VAC.KG", type: "KG" },
+            { code: "0194341", name: "CARNE SUINA LOMBO PANT.TEMP.VAC.RESF.KG", type: "KG" },
+            { code: "0001861", name: "CARNE SUINA LOMBO RESF.KG", type: "KG" },
+            { code: "0323055", name: "CARNE SUINA LOMBO SABORATTA TEMP.RESF.KG", type: "KG" },
+            { code: "0002424", name: "CARNE SUINA PE CONG.KG", type: "KG" },
+            { code: "0194532", name: "CARNE SUINA PERNIL PANT.S/O.TEMP.VAC.KG", type: "KG" },
+            { code: "0002486", name: "CARNE SUINA PERNIL S/OSSO RESF.KG", type: "KG" },
+            { code: "0198400", name: "CARNE SUINA PICANHA APRECIATA RESF.KG", type: "KG" },
+            { code: "0194433", name: "CARNE SUINA PICANHA PANT.TEMP.VAC.RES.KG", type: "KG" },
+            { code: "0299039", name: "CARNE SUINA PICANHA TEMPERADA KG", type: "KG" },
+            { code: "0309752", name: "CARNE SUINA SOBREPALETA APRECIATA KG", type: "KG" },
+            { code: "0194853", name: "CARNE SUINA SOBREPALETA PANT.TEMP.VAC.KG", type: "KG" },
+            { code: "0003575", name: "CARNE SUINA SUA RESF.KG", type: "KG" },
+            { code: "0003629", name: "CARNE SUINA TOUCINHO COMUM RESF.KG", type: "KG" },
+            { code: "0003636", name: "CARNE SUINA TOUCINHO TORRESMO RESF.KG", type: "KG" },
+            { code: "0322652", name: "COPA LOMB SUI RES TEM SABORATTA KG", type: "KG" },
+            { code: "0056328", name: "CORACAO FGO.RESF.KG", type: "KG" },
+            { code: "0294058", name: "COXA/SOBRECOXA FGO.C/DORSO CONG.KG", type: "KG" },
+            { code: "0003513", name: "COXA/SOBRECOXA FGO.IN NATURA CONG.KG", type: "KG" },
+            { code: "0067546", name: "COXA/SOBRECOXA FGO.RESF.KG", type: "KG" },
+            { code: "0329613", name: "DORSO FRANGO KAJORY RESF BALCAO KG", type: "KG" },
+            { code: "0322669", name: "FILE MIG.SUI.RES.TEM.SABORATTA KG", type: "KG" },
+            { code: "0003537", name: "FILE PEITO FGO.IN NATURA CONG.KG", type: "KG" },
+            { code: "0322867", name: "FRALDINHA SUINA SABORATTA TEMPERADA KG", type: "KG" },
+            { code: "0003247", name: "FRANGO IN NATURA CONG.KG", type: "KG" },
+            { code: "0001106", name: "FRANGO RESF.KG", type: "KG" },
+            { code: "0058346", name: "FRANGO SADIA CONG.KG FCR", type: "KG" },
+            { code: "0317887", name: "GALINHA MAGRA CONGELADA KG", type: "KG" },
+            { code: "0189767", name: "GALO IN NATURA CONG.KG", type: "KG" },
+            { code: "0008112", name: "LINGUICA AURORA CHURRASCO KG", type: "KG" },
+            { code: "0185882", name: "LINGUICA AURORA FGO.KG", type: "KG" },
+            { code: "0322850", name: "LINGUICA COFRIL COZ.CALAB.FINA KG", type: "KG" },
+            { code: "0321105", name: "LINGUICA COFRIL DEF.CALAB.GROSSA KG", type: "KG" },
+            { code: "0323161", name: "LINGUICA COFRIL DEF.CARNE SUINA COZ.KG", type: "KG" },
+            { code: "0325028", name: "LINGUICA COFRIL DEF.CUR.PERNIL KG", type: "KG" },
+            { code: "0321136", name: "LINGUICA COFRIL DEF.FINA KG", type: "KG" },
+            { code: "0322263", name: "LINGUICA COFRIL FGO.CHUR.CONG.KG", type: "KG" },
+            { code: "0323376", name: "LINGUICA COFRIL FINA FRESCAL SUINA KG", type: "KG" },
+            { code: "0324892", name: "LINGUICA COFRIL PAIO KG", type: "KG" },
+            { code: "0323543", name: "LINGUICA COFRIL PERNIL APIMENTADA KG", type: "KG" },
+            { code: "0323482", name: "LINGUICA COFRIL PERNIL CHUR.APIMENT.KG", type: "KG" },
+            { code: "0322287", name: "LINGUICA COFRIL PERNIL CHURRASCO KG", type: "KG" },
+            { code: "1901898", name: "LINGUICA FRISA DEF.CAL.GROSSA 2.5KG", type: "PT" },
+            { code: "0320894", name: "LINGUICA FRISA GOMOS CHUR.FGO KG", type: "KG" },
+            { code: "0321068", name: "LINGUICA FRISA GOMOS CHURRASCO KG", type: "KG" },
+            { code: "0322188", name: "LINGUICA KAJORY FRANGO FINA RESF KG", type: "KG" },
+            { code: "7772637", name: "LINGUICA KIFRANGO FRANGO CONG.5KG", type: "PT" },
+            { code: "0070430", name: "LINGUICA PERDIGAO CAL.KG", type: "KG" },
+            { code: "0064415", name: "LINGUICA PERDIGAO DEF.MISTA KG", type: "KG" },
+            { code: "0188135", name: "LINGUICA PERDIGAO MISTA KG LCSP", type: "KG" },
+            { code: "0001434", name: "LINGUICA SADIA CALAB.GROSSA LCPS KG", type: "KG" },
+            { code: "0009622", name: "LINGUICA SADIA DEF.MISTA FINA KG", type: "KG" },
+            { code: "0020022", name: "PE FGO.CONG.KG", type: "KG" },
+            { code: "0313223", name: "PE FGO.RES.KG", type: "KG" },
+            { code: "0323109", name: "PEITO FGO DESOS RESF KAJORY KG", type: "KG" },
+            { code: "0002431", name: "PEITO FGO.RESF.KG", type: "KG" },
+            { code: "0202237", name: "PESCOCO FGO.RESF.KG", type: "KG" },
+            { code: "0005616", name: "PESCOCO PERU CONG.KG", type: "KG" },
+            { code: "0323635", name: "TULIPA FRANGO KAJORY RESF KG", type: "KG" },
+            { code: "0322829", name: "TULIPA FRANGO OI FRANGO CONGELADO KG", type: "KG" }
+        ];
+
+        let productData = {};
+
+        function saveProducts() {
+            localStorage.setItem('registeredProducts', JSON.stringify(productData));
+        }
+
+        function loadProducts() {
+            const savedData = localStorage.getItem('registeredProducts');
+            if (savedData) {
+                productData = JSON.parse(savedData);
+            } else {
+                productData = {};
+            }
+        }
+
+        function getProductCode(productName) {
+            const product = products.find(p => p.name === productName);
+            return product ? product.code : '0000000';
+        }
+
+        function updateDate() {
+            const now = new Date();
+            const dateStr = now.toLocaleDateString('pt-BR', {
+                weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
+            });
+            document.getElementById('currentDate').textContent = dateStr;
+        }
+
+        function updateTable() {
+            const tbody = document.getElementById('tableBody');
+            tbody.innerHTML = '';
+
+            if (Object.keys(productData).length === 0) {
+                const row = tbody.insertRow();
+                row.insertCell(0).colSpan = 4;
+                row.cells[0].textContent = 'Nenhum produto registrado';
+                Object.assign(row.cells[0].style, { textAlign: 'center', padding: '20px', color: '#999' });
+                return;
+            }
+
+            Object.values(productData).forEach(product => {
+                const row = tbody.insertRow();
+                row.insertCell(0).innerHTML = `<input type="checkbox" class="row-checkbox" data-product="${product.name}">`;
+                row.cells[0].className = 'checkbox-cell';
+
+                const barcodeId = 'barcode-' + product.name.replace(/\W/g, '');
+                row.insertCell(1).innerHTML = `
+                    <div class="product-cell">
+                        <span class="product-name">${product.name}</span>
+                        <div class="barcode-container"><svg id="${barcodeId}"></svg></div>
+                    </div>`;
+
+                row.insertCell(2).textContent = product.type;
+                row.insertCell(3).textContent = product.quantity.toFixed(2);
+
+                setTimeout(() => {
+                    try {
+                        JsBarcode(`#${barcodeId}`, getProductCode(product.name), {
+                            format: "CODE128", width: 1, height: 40, displayValue: true, fontSize: 10, margin: 2
+                        });
+                    } catch (e) { console.error('Erro ao gerar código de barras:', e); }
+                }, 100);
+            });
+        }
+
+        function toggleSelectAll() {
+            document.querySelectorAll('.row-checkbox').forEach(cb => cb.checked = document.getElementById('selectAll').checked);
+        }
+
+        function deleteSelected() {
+            const checkboxes = document.querySelectorAll('.row-checkbox:checked');
+            if (checkboxes.length === 0) return alert('Selecione pelo menos um produto para excluir!');
+
+            if (confirm(`Deseja excluir ${checkboxes.length} produto(s)?`)) {
+                checkboxes.forEach(cb => delete productData[cb.getAttribute('data-product')]);
+                saveProducts();
+                updateTable();
+                document.getElementById('selectAll').checked = false;
+                alert('Produtos excluídos com sucesso!');
+            }
+        }
+
+        function deleteAll() {
+            const count = Object.keys(productData).length;
+            if (count === 0) return alert('Não há produtos para excluir!');
+            if (confirm(`Deseja excluir TODOS os ${count} produto(s)?`)) {
+                productData = {};
+                saveProducts();
+                updateTable();
+                document.getElementById('selectAll').checked = false;
+                alert('Todos os produtos foram excluídos!');
+            }
+        }
+
+        function printTable() {
+            window.print();
+        }
+
+        // --- Event Listeners ---
+        document.getElementById('btnBack').addEventListener('click', () => {
+             window.location.href = 'index.html';
+        });
+        document.getElementById('btnPrint').addEventListener('click', printTable);
+        document.getElementById('btnDeleteSelected').addEventListener('click', deleteSelected);
+        document.getElementById('btnDeleteAll').addEventListener('click', deleteAll);
+        document.getElementById('selectAll').addEventListener('click', toggleSelectAll);
+
+        // --- Inicialização da página ---
+        document.addEventListener('DOMContentLoaded', () => {
+            loadProducts();
+            updateDate();
+            updateTable();
+        });
+    </script>
+</body>
+</html>

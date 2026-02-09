@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Registro de Produtos</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: #f5f5f5;
+            min-height: 100vh;
+            padding: 20px;
+            color: #333;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow-y: auto;
+        }
+
+        .container {
+            max-width: 600px;
+            background: white;
+            border-radius: 8px;
+            padding: 40px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            border: 1px solid #e0e0e0;
+            width: 100%; 
+        }
+
+        h1 {
+            color: #2c3e50;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 24px;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+            position: relative;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 6px;
+            color: #555;
+            font-weight: 500;
+            font-size: 14px;
+        }
+
+        input[type="text"],
+        input[type="number"] {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            font-size: 15px;
+            transition: border-color 0.2s;
+            background: white;
+        }
+
+        input[type="text"]:focus,
+        input[type="number"]:focus {
+            outline: none;
+            border-color: #2c3e50;
+        }
+
+        input[type="text"]:read-only {
+            background-color: #f9f9f9;
+            color: #666;
+        }
+
+        .autocomplete-items {
+            position: absolute;
+            border: 1px solid #ccc;
+            border-top: none;
+            z-index: 99;
+            top: 100%;
+            left: 0;
+            right: 0;
+            max-height: 200px;
+            overflow-y: auto;
+            background: white;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .autocomplete-items div {
+            padding: 10px 12px;
+            cursor: pointer;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .autocomplete-items div:hover {
+            background-color: #f0f0f0;
+        }
+
+        input[type="submit"],
+        input[type="button"] {
+            width: 100%;
+            padding: 12px;
+            background: #2c3e50;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            font-size: 15px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background 0.2s;
+            margin-bottom: 10px;
+        }
+
+        input[type="submit"]:hover,
+        input[type="button"]:hover {
+            background: #34495e;
+        }
+
+        .btn-secondary {
+            background: #7f8c8d;
+        }
+
+        .btn-secondary:hover {
+            background: #95a5a6;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 20px;
+            }
+
+            h1 {
+                font-size: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Sistema de Registro de Produtos</h1>
+        <form id="productForm">
+            <div class="form-group">
+                <label for="productName">Nome do Produto:</label>
+                <input type="text" id="productName" autocomplete="off" required>
+                <div id="autocompleteList" class="autocomplete-items"></div>
+            </div>
+
+            <div class="form-group">
+                <label for="measureType">Tipo de Medida:</label>
+                <input type="text" id="measureType" readonly>
+            </div>
+
+            <div class="form-group">
+                <label for="quantity">Quantidade:</label>
+                <input type="number" id="quantity" step="0.01" min="0.01" required>
+            </div>
+
+            <input type="submit" value="Adicionar Produto" id="btnAddProduct">
+            <input type="button" class="btn-secondary" value="Ver Tabela de Produtos" id="btnViewTable">
+        </form>
+    </div>
+
+    <script>
+        const products = [
+            { code: "0003278", name: "ASA FGO.IN NATURA CONG.KG", type: "KG" },
+            { code: "0066952", name: "ASA FGO.RESF.KG", type: "KG" },
+            { code: "0067942", name: "CARNE BOV.ACEM RESF.KG", type: "KG" },
+            { code: "0068123", name: "CARNE BOV.ALCATRA C/MAM.RESF.PCA/PED.KG", type: "KG" },
+            { code: "0328722", name: "CARNE BOV.ANCHO FRILARA KG", type: "KG" },
+            { code: "0235884", name: "CARNE BOV.ANCHO MATUR.RESF.KG", type: "KG" },
+            { code: "0328760", name: "CARNE BOV.BANANINHA FRILARA KG", type: "KG" },
+            { code: "0328661", name: "CARNE BOV.BIFE ANCHO FRIFORT KG", type: "KG" },
+            { code: "0328678", name: "CARNE BOV.BIFE CHORIZO FRIFORT KG", type: "KG" },
+            { code: "0274265", name: "CARNE BOV.C.FILE FRIFORT GRIL RESF.PORC.", type: "KG" },
+            { code: "0325820", name: "CARNE BOV.C.FILE FRIFORT RESF.PORC.KG", type: "KG" },
+            { code: "0009768", name: "CARNE BOV.C.FILE NOIX PORC.KG", type: "KG" },
+            { code: "0023856", name: "CARNE BOV.C.FILE RESF.PCA/PED.KG", type: "KG" },
+            { code: "0064170", name: "CARNE BOV.CAPA FILE RESF.KG", type: "KG" },
+            { code: "0067461", name: "CARNE BOV.CHA DENTRO RESF.PCA/PED.KG", type: "KG" },
+            { code: "0067478", name: "CARNE BOV.CHA FORA RESF.PCA/PED.KG", type: "KG" },
+            { code: "0328692", name: "CARNE BOV.CORDAO FILE MIGNON FRIFORT KG", type: "KG" },
+            { code: "0323291", name: "CARNE BOV.COSTELA GAUCHA CONG.KG", type: "KG" },
+            { code: "0067522", name: "CARNE BOV.COSTELA RESF.KG", type: "KG" },
+            { code: "0067553", name: "CARNE BOV.CUPIM KG", type: "KG" },
+            { code: "0075176", name: "CARNE BOV.DOBRADINHA CONG.KG", type: "KG" },
+            { code: "0074544", name: "CARNE BOV.FIGADO CONG.KG", type: "KG" },
+            { code: "0328654", name: "CARNE BOV.FILE MIGNON FRIFORT PORC.KG", type: "KG" },
+            { code: "0001083", name: "CARNE BOV.FILE MIGNON RESF.KG", type: "KG" },
+            { code: "0322997", name: "CARNE BOV.FRALDINHA FRIFORT V.GRILL RESF", type: "KG" },
+            { code: "0072854", name: "CARNE BOV.FRALDINHA MATUR.RESF.KG", type: "KG" },
+            { code: "0003698", name: "CARNE BOV.FRALDINHA RESF.KG", type: "KG" },
+            { code: "0001298", name: "CARNE BOV.LAGARTO RESF.KG", type: "KG" },
+            { code: "0001878", name: "CARNE BOV.MACA PEITO RESF.PC/PD.KG", type: "KG" },
+            { code: "0114844", name: "CARNE BOV.MOCOTO CONG.KG", type: "KG" },
+            { code: "0312172", name: "CARNE BOV.MUSCULO TRAS.RESF.PCA/PED.KG", type: "KG" },
+            { code: "0090186", name: "CARNE BOV.PA RESF.PCA/PED.KG", type: "KG" },
+            { code: "0002417", name: "CARNE BOV.PATINHO RESF.PCA/PED.KG", type: "KG" },
+            { code: "0326667", name: "CARNE BOV.PICANHA FORTE BOI KG", type: "KG" },
+            { code: "0312035", name: "CARNE BOV.PICANHA FRIFORT FAT.GRILL KG", type: "KG" },
+            { code: "0328746", name: "CARNE BOV.PICANHA FRILARA FAT.KG", type: "KG" },
+            { code: "0329811", name: "CARNE BOV.PICANHA FRISA GRILL KG", type: "KG" },
+            { code: "0214230", name: "CARNE BOV.PICANHA MATURATTA KG", type: "KG" },
+            { code: "0189101", name: "CARNE BOV.PICANHA TRAD.RESF.KG", type: "KG" },
+            { code: "0264495", name: "CARNE BOV.RABADA CONG.KG", type: "KG" },
+            { code: "0197007", name: "CARNE SUINA ALCAT.PANTAN.TEMP.VAC.RES.KG", type: "KG" },
+            { code: "0298407", name: "CARNE SUINA ALCATRA APRECIATA RESF.KG", type: "KG" },
+            { code: "0299046", name: "CARNE SUINA ALCATRA TEMPERADA KG", type: "KG" },
+            { code: "0198257", name: "CARNE SUINA BARRIGA APRECIATA RESF.KG", type: "KG" },
+            { code: "0194112", name: "CARNE SUINA BARRIGA PANT.TEMP.VAC.RES.KG", type: "KG" },
+            { code: "0297479", name: "CARNE SUINA CARRE KG", type: "KG" },
+            { code: "0194310", name: "CARNE SUINA COSTELIN.PANT.TEMP.VAC.RES.K", type: "KG" },
+            { code: "0067539", name: "CARNE SUINA COSTELIN.RESF.KG", type: "KG" },
+            { code: "0196956", name: "CARNE SUINA FILE MIGNON PANT.TEMP.VAC.KG", type: "KG" },
+            { code: "0194228", name: "CARNE SUINA FRALDINHA PANTAN.TEMP.VAC.KG", type: "KG" },
+            { code: "0194341", name: "CARNE SUINA LOMBO PANT.TEMP.VAC.RESF.KG", type: "KG" },
+            { code: "0001861", name: "CARNE SUINA LOMBO RESF.KG", type: "KG" },
+            { code: "0323055", name: "CARNE SUINA LOMBO SABORATTA TEMP.RESF.KG", type: "KG" },
+            { code: "0002424", name: "CARNE SUINA PE CONG.KG", type: "KG" },
+            { code: "0194532", name: "CARNE SUINA PERNIL PANT.S/O.TEMP.VAC.KG", type: "KG" },
+            { code: "0002486", name: "CARNE SUINA PERNIL S/OSSO RESF.KG", type: "KG" },
+            { code: "0198400", name: "CARNE SUINA PICANHA APRECIATA RESF.KG", type: "KG" },
+            { code: "0194433", name: "CARNE SUINA PICANHA PANT.TEMP.VAC.RES.KG", type: "KG" },
+            { code: "0299039", name: "CARNE SUINA PICANHA TEMPERADA KG", type: "KG" },
+            { code: "0309752", name: "CARNE SUINA SOBREPALETA APRECIATA KG", type: "KG" },
+            { code: "0194853", name: "CARNE SUINA SOBREPALETA PANT.TEMP.VAC.KG", type: "KG" },
+            { code: "0003575", name: "CARNE SUINA SUA RESF.KG", type: "KG" },
+            { code: "0003629", name: "CARNE SUINA TOUCINHO COMUM RESF.KG", type: "KG" },
+            { code: "0003636", name: "CARNE SUINA TOUCINHO TORRESMO RESF.KG", type: "KG" },
+            { code: "0322652", name: "COPA LOMB SUI RES TEM SABORATTA KG", type: "KG" },
+            { code: "0056328", name: "CORACAO FGO.RESF.KG", type: "KG" },
+            { code: "0294058", name: "COXA/SOBRECOXA FGO.C/DORSO CONG.KG", type: "KG" },
+            { code: "0003513", name: "COXA/SOBRECOXA FGO.IN NATURA CONG.KG", type: "KG" },
+            { code: "0067546", name: "COXA/SOBRECOXA FGO.RESF.KG", type: "KG" },
+            { code: "0329613", name: "DORSO FRANGO KAJORY RESF BALCAO KG", type: "KG" },
+            { code: "0322669", name: "FILE MIG.SUI.RES.TEM.SABORATTA KG", type: "KG" },
+            { code: "0003537", name: "FILE PEITO FGO.IN NATURA CONG.KG", type: "KG" },
+            { code: "0322867", name: "FRALDINHA SUINA SABORATTA TEMPERADA KG", type: "KG" },
+            { code: "0003247", name: "FRANGO IN NATURA CONG.KG", type: "KG" },
+            { code: "0001106", name: "FRANGO RESF.KG", type: "KG" },
+            { code: "0058346", name: "FRANGO SADIA CONG.KG FCR", type: "KG" },
+            { code: "0317887", name: "GALINHA MAGRA CONGELADA KG", type: "KG" },
+            { code: "0189767", name: "GALO IN NATURA CONG.KG", type: "KG" },
+            { code: "0008112", name: "LINGUICA AURORA CHURRASCO KG", type: "KG" },
+            { code: "0185882", name: "LINGUICA AURORA FGO.KG", type: "KG" },
+            { code: "0322850", name: "LINGUICA COFRIL COZ.CALAB.FINA KG", type: "KG" },
+            { code: "0321105", name: "LINGUICA COFRIL DEF.CALAB.GROSSA KG", type: "KG" },
+            { code: "0323161", name: "LINGUICA COFRIL DEF.CARNE SUINA COZ.KG", type: "KG" },
+            { code: "0325028", name: "LINGUICA COFRIL DEF.CUR.PERNIL KG", type: "KG" },
+            { code: "0321136", name: "LINGUICA COFRIL DEF.FINA KG", type: "KG" },
+            { code: "0322263", name: "LINGUICA COFRIL FGO.CHUR.CONG.KG", type: "KG" },
+            { code: "0323376", name: "LINGUICA COFRIL FINA FRESCAL SUINA KG", type: "KG" },
+            { code: "0324892", name: "LINGUICA COFRIL PAIO KG", type: "KG" },
+            { code: "0323543", name: "LINGUICA COFRIL PERNIL APIMENTADA KG", type: "KG" },
+            { code: "0323482", name: "LINGUICA COFRIL PERNIL CHUR.APIMENT.KG", type: "KG" },
+            { code: "0322287", name: "LINGUICA COFRIL PERNIL CHURRASCO KG", type: "KG" },
+            { code: "1901898", name: "LINGUICA FRISA DEF.CAL.GROSSA 2.5KG", type: "PT" },
+            { code: "0320894", name: "LINGUICA FRISA GOMOS CHUR.FGO KG", type: "KG" },
+            { code: "0321068", name: "LINGUICA FRISA GOMOS CHURRASCO KG", type: "KG" },
+            { code: "0322188", name: "LINGUICA KAJORY FRANGO FINA RESF KG", type: "KG" },
+            { code: "7772637", name: "LINGUICA KIFRANGO FRANGO CONG.5KG", type: "PT" },
+            { code: "0070430", name: "LINGUICA PERDIGAO CAL.KG", type: "KG" },
+            { code: "0064415", name: "LINGUICA PERDIGAO DEF.MISTA KG", type: "KG" },
+            { code: "0188135", name: "LINGUICA PERDIGAO MISTA KG LCSP", type: "KG" },
+            { code: "0001434", name: "LINGUICA SADIA CALAB.GROSSA LCPS KG", type: "KG" },
+            { code: "0009622", name: "LINGUICA SADIA DEF.MISTA FINA KG", type: "KG" },
+            { code: "0020022", name: "PE FGO.CONG.KG", type: "KG" },
+            { code: "0313223", name: "PE FGO.RES.KG", type: "KG" },
+            { code: "0323109", name: "PEITO FGO DESOS RESF KAJORY KG", type: "KG" },
+            { code: "0002431", name: "PEITO FGO.RESF.KG", type: "KG" },
+            { code: "0202237", name: "PESCOCO FGO.RESF.KG", type: "KG" },
+            { code: "0005616", name: "PESCOCO PERU CONG.KG", type: "KG" },
+            { code: "0323635", name: "TULIPA FRANGO KAJORY RESF KG", type: "KG" },
+            { code: "0322829", name: "TULIPA FRANGO OI FRANGO CONGELADO KG", type: "KG" }
+        ];
+
+        let allProducts = products.map(p => p.name).sort();
+        let productData = {};
+
+        const productInput = document.getElementById('productName');
+        const autocompleteList = document.getElementById('autocompleteList');
+        const measureType = document.getElementById('measureType');
+        const quantityInput = document.getElementById('quantity');
+
+        function saveProducts() {
+            localStorage.setItem('registeredProducts', JSON.stringify(productData));
+        }
+
+        function loadProducts() {
+            const savedData = localStorage.getItem('registeredProducts');
+            if (savedData) {
+                productData = JSON.parse(savedData);
+            } else {
+                productData = {};
+            }
+        }
+
+        loadProducts();
+
+        productInput.addEventListener('input', function() {
+            const value = this.value.toLowerCase();
+            autocompleteList.innerHTML = '';
+
+            if (!value) {
+                measureType.value = '';
+                return;
+            }
+
+            const filtered = allProducts.filter(p => p.toLowerCase().includes(value));
+
+            filtered.forEach(productName => {
+                const div = document.createElement('div');
+                div.textContent = productName;
+                div.addEventListener('click', function() {
+                    productInput.value = productName;
+                    autocompleteList.innerHTML = '';
+                    updateMeasureType(productName);
+                });
+                autocompleteList.appendChild(div);
+            });
+        });
+
+        function updateMeasureType(productName) {
+            const product = products.find(p => p.name === productName);
+            measureType.value = product ? product.type : '';
+        }
+
+        function addProduct(e) {
+            if (e) e.preventDefault();
+
+            const name = productInput.value.trim();
+            const quantity = parseFloat(quantityInput.value);
+            const type = measureType.value;
+
+            if (!name || !quantity || !type) {
+                alert('Por favor, preencha todos os campos obrigatórios!');
+                return false;
+            }
+
+            if (productData[name]) {
+                productData[name].quantity += quantity;
+            } else {
+                productData[name] = { name, type, quantity };
+            }
+
+            saveProducts();
+
+            productInput.value = '';
+            quantityInput.value = '';
+            measureType.value = '';
+
+            alert(`Produto adicionado com sucesso!\nQuantidade registrada: ${quantity.toFixed(2)} ${type}`);
+            return false;
+        }
+
+        document.getElementById('productForm').addEventListener('submit', addProduct);
+
+        document.getElementById('btnViewTable').addEventListener('click', function() {
+            window.location.href = 'tabela.html';
+        });
+
+        document.addEventListener('click', function(e) {
+            if (e.target !== productInput) {
+                autocompleteList.innerHTML = '';
+            }
+        });
+    </script>
+</body>
+</html>
